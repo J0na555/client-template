@@ -32,12 +32,24 @@ const envSchema = z.object({
   EMAIL_PROVIDER: z.enum(["smtp", "resend"]).default("smtp"),
   RESEND_API_KEY: z.string().optional().default(""),
   ADMIN_EMAIL: z.string().optional().default(""),
+  ADMIN_PASSWORD: z.string().optional().default(""),
   EMAIL_ENABLED: z.preprocess(envBoolean, z.boolean()).default(false),
 
   // File uploads
   UPLOAD_ROOT: z.string().default("."),
   PUBLIC_FILE_BASE_URL: z.string().optional().default(""),
   MAX_UPLOAD_MB: z.coerce.number().positive().default(4),
+
+  // Storage
+  // When omitted, hosted storage is inferred from the deployment:
+  //   - explicit STORAGE_DRIVER wins
+  //   - `local` on Vercel is replaced with database storage (serverless disk is
+  //     ephemeral), matching the reference behavior
+  //   - on any non-Vercel host the default is local disk
+  STORAGE_DRIVER: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.enum(["local", "database"]).optional(),
+  ),
 
   // AI assistant
   ASSISTANT_ENABLED: z.preprocess(envBoolean, z.boolean()).default(false),
@@ -61,6 +73,10 @@ const rawEnv = envSchema.parse(process.env);
 
 const parsed = {
   ...rawEnv,
+  STORAGE_DRIVER:
+    process.env.VERCEL && (!rawEnv.STORAGE_DRIVER || rawEnv.STORAGE_DRIVER === "local")
+      ? "database"
+      : rawEnv.STORAGE_DRIVER ?? "local",
   ASSISTANT_IP_HASH_SALT: rawEnv.ASSISTANT_IP_HASH_SALT || rawEnv.JWT_SECRET,
 };
 
@@ -71,6 +87,12 @@ if (parsed.EMAIL_ENABLED) {
   }
   if (!parsed.ADMIN_EMAIL) {
     throw new Error("EMAIL_ENABLED is true but ADMIN_EMAIL is not configured.");
+  }
+  if (parsed.EMAIL_PROVIDER === "smtp" && (!parsed.SMTP_HOST || !parsed.SMTP_PASS)) {
+    throw new Error(
+      "EMAIL_ENABLED is true but SMTP_HOST/SMTP_PASS are not configured. " +
+        "Set SMTP_HOST and SMTP_PASS, or set EMAIL_ENABLED=false.",
+    );
   }
 }
 
