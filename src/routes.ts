@@ -1,11 +1,12 @@
 import type { Express } from "express";
-import { healthRouter } from "./modules/health/health.routes.js";
+import { authRouter } from "./modules/auth/auth.routes.js";
+import { adminRouter } from "./modules/admin/admin.routes.js";
+import { mediaRouter } from "./modules/media/media.routes.js";
 import { assistantRouter } from "./modules/assistant/assistant.routes.js";
 
 export function registerRoutes(app: Express) {
-  app.use("/health", healthRouter);
+  app.use("/api/v1/auth", authRouter);
+  app.use("/api/v1/admin", adminRouter);
+  app.use("/api/v1/media", mediaRouter);
   app.use("/api/v1/assistant", assistantRouter);
-
-  // Add your module routes here:
-  // app.use("/api/v1/tours", toursRouter);
 }
