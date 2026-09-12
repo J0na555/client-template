@@ -4,11 +4,14 @@ import type { CatalogContext } from "./context-builder.js";
 import { CatalogContextBuilder, getCatalogContext } from "./context-builder.js";
 import { estimateTokens, type HandoffType } from "./gating.js";
 import { createProvider, type ChatProvider, type ChatTurn } from "./provider.client.js";
+import type { UsageState } from "./session-store.js";
 import {
   addSessionTokens,
   atomicallyIncrementDailyUsage,
   createMessage,
   getOrCreateSession,
+  getUsageState,
+  incrementCounters,
   loadHistoryTail,
   purgeOldSessions,
 } from "./session-store.js";
@@ -221,6 +224,10 @@ export async function runChat(input: RunChatInput): Promise<ChatResult> {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+export async function loadUsage(sessionId: string): Promise<UsageState | null> {
+  return getUsageState(sessionId, dateKey()).catch(() => null);
+}
 
 function dateKey(): string {
   const now = new Date();
