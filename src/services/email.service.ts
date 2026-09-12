@@ -161,3 +161,38 @@ export async function sendBookingCustomerEmail(data: {
     `,
   });
 }
+
+export async function sendBookingStatusEmail(data: {
+  email: string;
+  fullName: string;
+  tourName: string;
+  bookingId: number;
+  chosenDate: string;
+  status: string;
+}) {
+  await sendEmail({
+    to: data.email,
+    subject: `Your Booking Status is now ${data.status}`,
+    html: `
+      <h1>Booking Update</h1>
+      <p>Dear ${escapeHtml(data.fullName)},</p>
+      <p>Your booking for <strong>${escapeHtml(data.tourName)}</strong> has been updated.</p>
+      <p><strong>Booking ID:</strong> #${data.bookingId}</p>
+      <p><strong>Status:</strong> ${escapeHtml(data.status)}</p>
+      <p><strong>Travel Date:</strong> ${escapeHtml(data.chosenDate)}</p>
+      <p>If you have any questions, reply to this email.</p>
+    `,
+  });
+}
+
+export async function sendPasswordChangedEmail(data: { email: string }) {
+  await sendEmail({
+    to: data.email,
+    subject: "Your password was changed",
+    html: `
+      <h1>Password Changed</h1>
+      <p>Your admin password was changed successfully.</p>
+      <p>If you did not make this change, contact the site administrator immediately.</p>
+    `,
+  });
+}
