@@ -82,6 +82,7 @@ model TourDestinationJunction {
 model TourCategory {
   id           Int                    @id @default(autoincrement())
   categoryName String                 @map("category_name")
+  slug         String?                @unique @db.VarChar(255)
   createdAt    DateTime?              @map("created_at")
   tours        TourCategoryJunction[]
 
@@ -171,7 +172,7 @@ model Blog {
 model BlogCategory {
   id    Int    @id @default(autoincrement())
   name  String @unique
-  slug  String @unique @db.VarChar(255)
+  slug  String? @unique @db.VarChar(255)
   posts Blog[]
 
   @@map("blog_category")
