@@ -56,7 +56,11 @@ const envSchema = z.object({
   ASSISTANT_PROVIDER: z.enum(["openai", "gemini"]).default("gemini"),
   OPENAI_API_KEY: z.string().optional().default(""),
   GEMINI_API_KEY: z.string().optional().default(""),
-  ASSISTANT_MODEL: z.string().default("gemini-2.0-flash"),
+  ASSISTANT_MODEL: z.string().default("gemini-flash-latest"),
+  // Tried when the primary model keeps failing transiently.
+  ASSISTANT_FALLBACK_MODEL: z.string().optional().default(""),
+  ASSISTANT_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(6).default(3),
+  ASSISTANT_RETRY_BASE_MS: z.coerce.number().int().positive().default(500),
   ASSISTANT_MAX_MESSAGES: z.coerce.number().int().positive().default(30),
   ASSISTANT_MAX_SESSION_TOKENS: z.coerce.number().int().positive().default(50000),
   ASSISTANT_MAX_OUTPUT_TOKENS: z.coerce.number().int().positive().default(600),
@@ -64,7 +68,7 @@ const envSchema = z.object({
   ASSISTANT_MAX_CONTEXT_CHARS: z.coerce.number().int().positive().default(40000),
   ASSISTANT_MAX_DAILY_TOKENS: z.coerce.number().int().positive().default(200000),
   ASSISTANT_STREAM: z.preprocess(envBoolean, z.boolean()).default(true),
-  ASSISTANT_STREAM_TIMEOUT_MS: z.coerce.number().int().positive().default(45000),
+  ASSISTANT_STREAM_TIMEOUT_MS: z.coerce.number().int().positive().default(120000),
   ASSISTANT_CONTEXT_TTL_MS: z.coerce.number().int().positive().default(300000),
   ASSISTANT_IP_HASH_SALT: z.string().optional().default(""),
 });
