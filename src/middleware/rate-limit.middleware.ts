@@ -5,7 +5,10 @@ export const globalLimiter = rateLimit({
   limit: 300,
   standardHeaders: true,
   legacyHeaders: false,
-  skip: (req) => req.path === "/health" || req.path === "/ready",
+  // The health router is mounted at /health, so req.path is the full path here.
+  // Matching "/ready" alone would never fire and a probe polling /health/ready
+  // would spend the visitor budget.
+  skip: (req) => req.path === "/health" || req.path === "/health/ready",
 });
 
 export const publicFormLimiter = rateLimit({
