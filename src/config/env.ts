@@ -53,12 +53,18 @@ const envSchema = z.object({
 
   // AI assistant
   ASSISTANT_ENABLED: z.preprocess(envBoolean, z.boolean()).default(false),
-  ASSISTANT_PROVIDER: z.enum(["openai", "gemini"]).default("gemini"),
+  ASSISTANT_PROVIDER: z.enum(["openai", "gemini", "groq"]).default("groq"),
   OPENAI_API_KEY: z.string().optional().default(""),
   GEMINI_API_KEY: z.string().optional().default(""),
-  ASSISTANT_MODEL: z.string().default("gemini-flash-latest"),
+  GROQ_API_KEY: z.string().optional().default(""),
+  // Overridable so the provider can be pointed at a mock in tests.
+  GROQ_BASE_URL: z.string().default("https://api.groq.com/openai/v1"),
+  // Grounded in the catalog, so the work is instruction following rather than
+  // knowledge. Confirm what your account can actually call with
+  // `pnpm assistant:check`; provider docs list a global lineup, not your subset.
+  ASSISTANT_MODEL: z.string().default("openai/gpt-oss-120b"),
   // Tried when the primary model keeps failing transiently.
-  ASSISTANT_FALLBACK_MODEL: z.string().optional().default(""),
+  ASSISTANT_FALLBACK_MODEL: z.string().optional().default("openai/gpt-oss-20b"),
   ASSISTANT_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(6).default(3),
   ASSISTANT_RETRY_BASE_MS: z.coerce.number().int().positive().default(500),
   ASSISTANT_MAX_MESSAGES: z.coerce.number().int().positive().default(30),
@@ -107,7 +113,8 @@ if (parsed.EMAIL_ENABLED) {
 if (parsed.ASSISTANT_ENABLED) {
   const missingKey =
     (parsed.ASSISTANT_PROVIDER === "openai" && !parsed.OPENAI_API_KEY) ||
-    (parsed.ASSISTANT_PROVIDER === "gemini" && !parsed.GEMINI_API_KEY);
+    (parsed.ASSISTANT_PROVIDER === "gemini" && !parsed.GEMINI_API_KEY) ||
+    (parsed.ASSISTANT_PROVIDER === "groq" && !parsed.GROQ_API_KEY);
 
   if (missingKey) {
     console.warn(
