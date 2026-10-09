@@ -80,29 +80,37 @@ const parsed = {
   ASSISTANT_IP_HASH_SALT: rawEnv.ASSISTANT_IP_HASH_SALT || rawEnv.JWT_SECRET,
 };
 
-// Boot check: email must be fully configured before enabled
+// Boot gates (not fatal): a half-configured optional feature must not take down
+// the whole API. Turning EMAIL_ENABLED or ASSISTANT_ENABLED on in a dashboard
+// without the matching secret used to throw during module load, so every
+// serverless invocation failed, /health included. Warn loudly and disable the
+// feature instead; the rest of the API keeps serving.
 if (parsed.EMAIL_ENABLED) {
-  if (!parsed.SMTP_FROM) {
-    throw new Error("EMAIL_ENABLED is true but SMTP_FROM is not configured.");
-  }
-  if (!parsed.ADMIN_EMAIL) {
-    throw new Error("EMAIL_ENABLED is true but ADMIN_EMAIL is not configured.");
-  }
-  if (parsed.EMAIL_PROVIDER === "smtp" && (!parsed.SMTP_HOST || !parsed.SMTP_PASS)) {
-    throw new Error(
-      "EMAIL_ENABLED is true but SMTP_HOST/SMTP_PASS are not configured. " +
-        "Set SMTP_HOST and SMTP_PASS, or set EMAIL_ENABLED=false.",
+  const missing =
+    !parsed.SMTP_FROM ||
+    !parsed.ADMIN_EMAIL ||
+    (parsed.EMAIL_PROVIDER === "smtp" && (!parsed.SMTP_HOST || !parsed.SMTP_PASS));
+
+  if (missing) {
+    console.warn(
+      "[env] EMAIL_ENABLED is true but SMTP_FROM, ADMIN_EMAIL or the SMTP " +
+        "credentials are missing. Email dispatch is disabled until they are set.",
     );
+    parsed.EMAIL_ENABLED = false;
   }
 }
 
-// Boot check: assistant provider key must be set when enabled
 if (parsed.ASSISTANT_ENABLED) {
-  if (parsed.ASSISTANT_PROVIDER === "openai" && !parsed.OPENAI_API_KEY) {
-    throw new Error("ASSISTANT_ENABLED is true but OPENAI_API_KEY is not configured.");
-  }
-  if (parsed.ASSISTANT_PROVIDER === "gemini" && !parsed.GEMINI_API_KEY) {
-    throw new Error("ASSISTANT_ENABLED is true but GEMINI_API_KEY is not configured.");
+  const missingKey =
+    (parsed.ASSISTANT_PROVIDER === "openai" && !parsed.OPENAI_API_KEY) ||
+    (parsed.ASSISTANT_PROVIDER === "gemini" && !parsed.GEMINI_API_KEY);
+
+  if (missingKey) {
+    console.warn(
+      `[env] ASSISTANT_ENABLED is true but the ${parsed.ASSISTANT_PROVIDER.toUpperCase()}_API_KEY ` +
+        "is missing. The assistant is disabled until a key is set.",
+    );
+    parsed.ASSISTANT_ENABLED = false;
   }
 }
 
