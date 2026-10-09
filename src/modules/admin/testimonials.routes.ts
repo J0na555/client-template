@@ -1,11 +1,12 @@
 import { Router } from "express";
+import type { Router as RouterType } from "express";
 import { z } from "zod";
 import { prisma } from "../../config/database.js";
 import { asyncHandler } from "../../utils/async-handler.js";
 import { ok } from "../../utils/api-response.js";
 import { mapTestimonial } from "../../utils/mappers.js";
 
-export const testimonialsRouter = Router();
+export const testimonialsRouter: RouterType = Router();
 
 const idParam = z.coerce.number().int().positive();
 

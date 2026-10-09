@@ -1,4 +1,5 @@
 import { Router } from "express";
+import type { Router as RouterType } from "express";
 import { z } from "zod";
 import { prisma } from "../../config/database.js";
 import { asyncHandler } from "../../utils/async-handler.js";
@@ -8,7 +9,7 @@ import { uploadFor, urlForFile } from "../../middleware/upload.middleware.js";
 import { mapGalleryImage } from "../../utils/mappers.js";
 import { removeStoredFile } from "../../services/file.service.js";
 
-export const galleryRouter = Router();
+export const galleryRouter: RouterType = Router();
 
 const idParam = z.coerce.number().int().positive();
 

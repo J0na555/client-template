@@ -1,4 +1,5 @@
 import { Router } from "express";
+import type { Router as RouterType } from "express";
 import { z } from "zod";
 import { prisma } from "../../config/database.js";
 import { logger } from "../../config/pino.js";
@@ -8,7 +9,7 @@ import { HttpError } from "../../middleware/error.middleware.js";
 import { mapBooking } from "../../utils/mappers.js";
 import { sendBookingStatusEmail } from "../../services/email.service.js";
 
-export const bookingsRouter = Router();
+export const bookingsRouter: RouterType = Router();
 
 const idParam = z.coerce.number().int().positive();
 

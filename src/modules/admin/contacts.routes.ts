@@ -1,4 +1,5 @@
 import { Router } from "express";
+import type { Router as RouterType } from "express";
 import { z } from "zod";
 import { prisma } from "../../config/database.js";
 import { env } from "../../config/env.js";
@@ -8,7 +9,7 @@ import { HttpError } from "../../middleware/error.middleware.js";
 import { mapContact } from "../../utils/mappers.js";
 import { sendEmail } from "../../services/email.service.js";
 
-export const contactsRouter = Router();
+export const contactsRouter: RouterType = Router();
 
 const idParam = z.coerce.number().int().positive();
 

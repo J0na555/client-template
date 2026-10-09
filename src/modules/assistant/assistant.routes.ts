@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { Router } from "express";
+import type { Router as RouterType } from "express";
 import type { Request, Response } from "express";
 import { rateLimit } from "express-rate-limit";
 import { env, isProduction } from "../../config/env.js";
@@ -8,7 +9,7 @@ import { fail, ok } from "../../utils/api-response.js";
 import { assistantSchema } from "./assistant.validation.js";
 import { loadUsage, runChat } from "./assistant.service.js";
 
-export const assistantRouter = Router();
+export const assistantRouter: RouterType = Router();
 
 // ---------------------------------------------------------------------------
 // Rate limiter — 20 requests per 10 minutes per IP

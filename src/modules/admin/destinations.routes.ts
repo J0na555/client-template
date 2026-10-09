@@ -1,4 +1,5 @@
 import { Router } from "express";
+import type { Router as RouterType } from "express";
 import { z } from "zod";
 import { prisma } from "../../config/database.js";
 import { asyncHandler } from "../../utils/async-handler.js";
@@ -8,7 +9,7 @@ import { uploadFor, urlForFile } from "../../middleware/upload.middleware.js";
 import { mapDestination } from "../../utils/mappers.js";
 import { slugify } from "../../utils/slug.js";
 
-export const destinationsRouter = Router();
+export const destinationsRouter: RouterType = Router();
 
 const idParam = z.coerce.number().int().positive();
 

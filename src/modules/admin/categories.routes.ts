@@ -1,4 +1,5 @@
 import { Router } from "express";
+import type { Router as RouterType } from "express";
 import { z } from "zod";
 import { prisma } from "../../config/database.js";
 import { asyncHandler } from "../../utils/async-handler.js";
@@ -6,7 +7,7 @@ import { ok } from "../../utils/api-response.js";
 import { mapCategory } from "../../utils/mappers.js";
 import { slugify } from "../../utils/slug.js";
 
-export const categoriesRouter = Router();
+export const categoriesRouter: RouterType = Router();
 
 const idParam = z.coerce.number().int().positive();
 

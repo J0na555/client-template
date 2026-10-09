@@ -1,10 +1,11 @@
 import { Router } from "express";
+import type { Router as RouterType } from "express";
 import { prisma } from "../../config/database.js";
 import { asyncHandler } from "../../utils/async-handler.js";
 import { ok } from "../../utils/api-response.js";
 import { mapBooking } from "../../utils/mappers.js";
 
-export const dashboardRouter = Router();
+export const dashboardRouter: RouterType = Router();
 
 dashboardRouter.get(
   "/dashboard/stats",
