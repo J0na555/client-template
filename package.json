@@ -8,7 +8,8 @@
     "build": "prisma generate && tsc",
     "start": "node dist/server.js",
     "postinstall": "prisma generate",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.api.json",
+    "typecheck:api": "tsc -p tsconfig.api.json",
     "prisma:generate": "prisma generate",
     "prisma:pull": "prisma db pull",
     "prisma:migrate": "prisma migrate dev",
@@ -17,7 +18,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "seed:admin": "tsx scripts/seed-admin.ts",
-    "assistant:check": "tsx scripts/assistant-check.ts"
+    "assistant:check": "tsx scripts/assistant-check.ts",
+    "vercel-build": "prisma generate && tsc"
   },
   "dependencies": {
     "@google/genai": "^2.16.0",
