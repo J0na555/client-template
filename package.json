@@ -16,7 +16,8 @@
     "prisma:studio": "prisma studio",
     "test": "vitest run",
     "test:watch": "vitest",
-    "seed:admin": "tsx scripts/seed-admin.ts"
+    "seed:admin": "tsx scripts/seed-admin.ts",
+    "assistant:check": "tsx scripts/assistant-check.ts"
   },
   "dependencies": {
     "@google/genai": "^2.16.0",
