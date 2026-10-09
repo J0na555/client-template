@@ -1,5 +1,6 @@
 import { prisma } from "../../config/database.js";
 import { env } from "../../config/env.js";
+import { parseJsonArray } from "../../utils/parsers.js";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -103,10 +104,35 @@ export class CatalogContextBuilder implements ContextBuilder {
     for (const field of fields) {
       const raw = row[field];
       if (raw === null || raw === undefined || raw === "") continue;
+
+      // Itineraries, inclusions and exclusions are stored as JSON array
+      // strings. Dumping the raw JSON burns context on punctuation and reads
+      // badly in the prompt, so array fields render as labelled lines.
+      if (ARRAY_FIELDS.has(field)) {
+        const items = parseJsonArray(raw);
+        if (items.length === 0) continue;
+        lines.push(`${field}:`);
+        for (const item of items) lines.push(`- ${formatItem(item)}`);
+        continue;
+      }
+
       lines.push(`${field}: ${String(raw)}`);
     }
     return lines.join("\n");
   }
+}
+
+const ARRAY_FIELDS = new Set(["itinerary", "included", "excluded"]);
+
+function formatItem(item: unknown): string {
+  if (item === null || typeof item !== "object") return String(item);
+
+  const record = item as Record<string, unknown>;
+  const parts = Object.entries(record)
+    .filter(([, value]) => value !== null && value !== undefined && value !== "")
+    .map(([key, value]) => `${key}: ${String(value)}`);
+
+  return parts.length > 0 ? parts.join(", ") : JSON.stringify(item);
 }
 
 // ---------------------------------------------------------------------------
