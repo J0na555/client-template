@@ -355,10 +355,11 @@ export function createProvider(
     switch (env.ASSISTANT_PROVIDER) {
       case "openai":
         return new OpenAIProvider(model);
-      case "groq":
-        return new GroqProvider(model);
-      default:
+      case "gemini":
         return new GeminiProvider(model);
+      case "groq":
+      default:
+        return new GroqProvider(model);
     }
   };
 
