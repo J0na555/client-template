@@ -37,6 +37,12 @@ src/
     rate-limit.middleware.ts
     logging.middleware.ts
   modules/
+    admin/             # Dashboard, tours, destinations, categories, gallery,
+                       # blog, testimonials, bookings, contacts, subscribers,
+                       # layover packages, site settings
+    public/            # Read-only catalog plus contact and newsletter forms
+    media/             # Local or database-backed uploads
+    auth/              # Login, logout, session
     assistant/         # The AI assistant (biggest value here)
       provider.client.ts   # Groq/OpenAI/Gemini helpers, createProvider()
       assistant.service.ts # runChat() orchestration
@@ -49,6 +55,8 @@ src/
     health/
   services/
     email.service.ts   # SMTP + Resend transport
+    file.service.ts    # Normalizes stored paths before delete
+    storage/           # Local disk or database-backed media
   utils/
     api-response.ts    # ok() / fail() consistent responses
   app.ts
@@ -57,19 +65,42 @@ src/
 api/
   index.ts             # Vercel function entry (imports the app)
 prisma/
-  schema.prisma        # Tour/booking/admin/AI session models
+  schema.prisma        # Catalog, admin, layover, site settings, AI session models
 scripts/
   assistant-check.ts   # Lists the models your key can call
 ```
+
+## Admin and Public API
+
+The admin router (`/api/v1/admin`, JWT cookie auth) covers the whole back office:
+
+| Area | Endpoints |
+|------|-----------|
+| Dashboard | `GET /dashboard/stats` returns totals, a 30-day booking trend, and the top five tours |
+| Tours | CRUD with tour-detail fields, category links, photo gallery and a footer CTA image |
+| Destinations | CRUD with region, teaser, intro, best time, duration and highlights |
+| Gallery | Upload, edit caption/location, reorder (cover photo is the lowest `sortOrder`) |
+| Blog | CRUD with author, role, read time, featured flag and publish dates |
+| Testimonials | CRUD with platform, rating, image and review date |
+| Layover packages | CRUD with ordered itinerary and includes lists |
+| Site settings | Replace page images per slot, edit footer text, toggle site options |
+| Bookings, contacts, subscribers, categories | List, update status, delete |
+
+The public router is mounted last at `/api/v1`: `GET /tours`, `/tours/slug/:slug`,
+`/destinations`, `/gallery`, `/blog`, `/testimonials`, `/layover-packages`,
+`/site-settings`, plus `POST /contact` and `POST /subscribe`. Public paths are
+registered after the admin and auth routers so they cannot shadow them.
 
 ## Customizing for a New Client
 
 ### 1. Prisma schema
 
-The schema has travel-domain models (Tour, Destination, Booking) plus the generic
-admin/contact/blog/assistant models. Update the catalog models to match the client's
-business. Keep the `ChatSession`, `ChatMessage`, `ChatDailyUsage` models — the
-assistant depends on them.
+The schema has travel-domain models (Tour, Destination, Gallery, Booking,
+LayoverPackage) plus the generic admin/contact/blog/testimonial/site-settings
+and assistant models. Update the catalog models to match the client's business.
+Keep the `ChatSession`, `ChatMessage`, `ChatDailyUsage` models — the assistant
+depends on them. The bundled migrations build the full admin schema; run
+`pnpm prisma:migrate` to apply them.
 
 ### 2. AI assistant context
 
