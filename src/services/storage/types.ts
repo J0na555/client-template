@@ -1,4 +1,4 @@
-export type UploadKind = "tour" | "destination" | "blog" | "gallery" | "admin";
+export type UploadKind = "tour" | "destination" | "blog" | "gallery" | "admin" | "layover" | "site";
 
 export interface SaveResult {
   storedPath: string;
