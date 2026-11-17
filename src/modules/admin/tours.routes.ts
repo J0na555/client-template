@@ -1,12 +1,13 @@
 import { Router } from "express";
 import type { Router as RouterType } from "express";
 import { z } from "zod";
+import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/database.js";
 import { asyncHandler } from "../../utils/async-handler.js";
 import { ok } from "../../utils/api-response.js";
 import { HttpError } from "../../middleware/error.middleware.js";
 import { uploadFor, urlForFile } from "../../middleware/upload.middleware.js";
-import { parseCategoryIds, parseOptionalJsonArrayString, toBoolean, toNumber } from "../../utils/parsers.js";
+import { parseCategoryIds, parseLineList, parseOptionalJsonArrayString, toBoolean, toNumber } from "../../utils/parsers.js";
 import { parseValidDate } from "../../utils/dates.js";
 import { mapTour } from "../../utils/mappers.js";
 import { removeStoredFile } from "../../services/file.service.js";
@@ -49,12 +50,39 @@ async function uniqueTourSlug(title: string, excludeId?: number): Promise<string
 
 const tourUpload = uploadFor("tour");
 
+// What the public tour page shows beyond the overview and itinerary.
+const tourDetailsSchema = z.object({
+  days: z.string().trim().min(1).max(120),
+  nights: z.coerce.number().int().min(0),
+  style: z.string().trim().min(1).max(255),
+  season: z.string().trim().min(1).max(255),
+  group: z.string().trim().min(1).max(255),
+  teaser: z.string().trim().min(1),
+  highlights: z.string().optional(),
+  places: z.string().trim().min(1),
+});
+
+function tourDetails(body: unknown) {
+  const { group, highlights, places, ...fields } = tourDetailsSchema.parse(body);
+  return {
+    ...fields,
+    groupSize: group,
+    highlights: JSON.stringify(parseLineList(highlights)),
+    places: JSON.stringify(parseLineList(places)),
+  };
+}
+
 const tourIncludes = {
   destination: true,
-  destinations: { include: { destination: true } },
-  gallery: { orderBy: { id: "asc" } },
-  categories: { include: { category: true } },
-} as const;
+  destinations: { include: { destination: true } } as const,
+  gallery: {
+    orderBy: [
+      { sortOrder: Prisma.SortOrder.asc },
+      { id: Prisma.SortOrder.asc },
+    ],
+  },
+  categories: { include: { category: true } } as const,
+};
 
 toursRouter.get(
   "/tours",
@@ -94,8 +122,10 @@ toursRouter.post(
           destinationId,
           slug,
           tourName: tourTitle,
-          adultPrice: toNumber(req.body.adultPrice) ?? 0,
-          childPrice: toNumber(req.body.childPrice) ?? 0,
+          ...tourDetails(req.body),
+          // Blank means quoted on request, not free.
+          adultPrice: toNumber(req.body.adultPrice) ?? null,
+          childPrice: toNumber(req.body.childPrice) ?? null,
           discount: req.body.tourDiscount ? String(req.body.tourDiscount) : null,
           rating: toNumber(req.body.tourRating) ?? 0,
           noOfRates: Number(req.body.tourReviews ?? 0),
@@ -105,13 +135,14 @@ toursRouter.post(
           excluded: parseOptionalJsonArrayString(req.body.tourExcluded),
           itinerary: parseItinerary(req.body.tourItinerary),
           journeyMap: req.body.tourMap ? String(req.body.tourMap) : null,
+          ctaBandImageUrl: req.body.ctaBandImageUrl ? String(req.body.ctaBandImageUrl) : null,
           destinations: {
             createMany: {
               data: destinationIds.map((selectedDestinationId) => ({ destinationId: selectedDestinationId })),
               skipDuplicates: true,
             },
           },
-          gallery: { createMany: { data: imagePaths.map((imageUrl) => ({ imageUrl })) } },
+          gallery: { createMany: { data: imagePaths.map((imageUrl, sortOrder) => ({ imageUrl, sortOrder })) } },
           ...(categoryIds.length
             ? {
                 categories: {
@@ -136,27 +167,31 @@ toursRouter.post(
 
 toursRouter.put(
   "/tours/:id",
-  tourUpload.array("tourImages", 20),
+  tourUpload.fields([{ name: "tourImages", maxCount: 20 }, { name: "ctaBandImage", maxCount: 1 }]),
   asyncHandler(async (req, res) => {
     const id = idParam.parse(req.params.id);
     const categoryIds = parseCategoryIds(req.body.tourCategories).filter((categoryId) => categoryId > 0);
-    const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+    const fileMap = (req.files as Record<string, Express.Multer.File[]> | undefined) ?? {};
+    const files = fileMap["tourImages"] ?? [];
+    const ctaBandFile = (fileMap["ctaBandImage"] ?? [])[0];
     const imagePaths = files.map((f) => urlForFile(f)).filter((p): p is string => Boolean(p));
     const tourTitle = tourTitleSchema.parse(req.body.tourTitle);
     const destinationIds = parseTourDestinationIds(req.body);
     const destinationId = destinationIds[0];
-    const slug = await uniqueTourSlug(tourTitle, id);
 
     let imagesToRemove: string[] = [];
     const updated = await prisma.$transaction(async (tx) => {
       await tx.tour.update({
         where: { id },
         data: {
+          // The slug stays put on edit: it is the public URL and the key that
+          // ties this row to its translated copy.
           destinationId,
-          slug,
           tourName: tourTitle,
-          adultPrice: toNumber(req.body.adultPrice) ?? 0,
-          childPrice: toNumber(req.body.childPrice) ?? 0,
+          ...tourDetails(req.body),
+          // Blank means quoted on request, not free.
+          adultPrice: toNumber(req.body.adultPrice) ?? null,
+          childPrice: toNumber(req.body.childPrice) ?? null,
           discount: req.body.tourDiscount ? String(req.body.tourDiscount) : null,
           rating: toNumber(req.body.tourRating) ?? 0,
           noOfRates: Number(req.body.tourReviews ?? 0),
@@ -166,6 +201,11 @@ toursRouter.put(
           excluded: parseOptionalJsonArrayString(req.body.tourExcluded),
           itinerary: parseItinerary(req.body.tourItinerary),
           journeyMap: req.body.tourMap ? String(req.body.tourMap) : null,
+          ctaBandImageUrl: ctaBandFile
+            ? (urlForFile(ctaBandFile) ?? null)
+            : req.body.ctaBandImageUrl
+              ? String(req.body.ctaBandImageUrl)
+              : null,
           destinations: {
             deleteMany: {},
             createMany: {
@@ -184,7 +224,13 @@ toursRouter.put(
       }
 
       if (imagePaths.length) {
-        await tx.gallery.createMany({ data: imagePaths.map((imageUrl) => ({ imageUrl, tourId: id })) });
+        // New photos go after the existing ones so they never displace the
+        // cover the admin chose.
+        const last = await tx.gallery.aggregate({ where: { tourId: id }, _max: { sortOrder: true } });
+        const start = (last._max.sortOrder ?? -1) + 1;
+        await tx.gallery.createMany({
+          data: imagePaths.map((imageUrl, index) => ({ imageUrl, tourId: id, sortOrder: start + index })),
+        });
       }
 
       await tx.tourCategoryJunction.deleteMany({ where: { tourId: id } });

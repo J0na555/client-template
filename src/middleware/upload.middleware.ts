@@ -34,12 +34,15 @@ function createMulterUpload() {
   });
 }
 
-export function storedPathForFile(file: Express.Multer.File) {
-  return (file as Express.Multer.File & { storedPath?: string }).storedPath;
+export function storedPathForFile(
+  file?: Express.Multer.File,
+): string | undefined {
+  return (file as (Express.Multer.File & { storedPath?: string }) | undefined)
+    ?.storedPath;
 }
 
-export function urlForFile(file: Express.Multer.File) {
-  return (file as Express.Multer.File & { url?: string }).url;
+export function urlForFile(file?: Express.Multer.File): string | undefined {
+  return (file as (Express.Multer.File & { url?: string }) | undefined)?.url;
 }
 
 export function uploadFor(kind: UploadKind) {
@@ -92,6 +95,33 @@ export function uploadFor(kind: UploadKind) {
           } catch {
             next(new HttpError(503, storageFailureMessage(false)));
           }
+        });
+      };
+    },
+
+    fields(specs: { name: string; maxCount: number }[]) {
+      const multerMw = upload.fields(specs);
+      return (req: any, res: any, next: any) => {
+        multerMw(req, res, (err?: any) => {
+          if (err) return next(err);
+          const fileMap: Record<string, Express.Multer.File[]> = req.files ?? {};
+          const allFiles = Object.values(fileMap).flat();
+          if (allFiles.length === 0) return next();
+          Promise.all(allFiles.map(saveToStorage))
+            .then(() => next())
+            .catch(async () => {
+              const provider = await getStorageProvider().catch(() => null);
+              if (provider) {
+                await Promise.all(
+                  allFiles.map((file: any) =>
+                    file?.storedPath
+                      ? provider.delete(file.storedPath).catch(() => undefined)
+                      : undefined,
+                  ),
+                );
+              }
+              next(new HttpError(503, storageFailureMessage(true)));
+            });
         });
       };
     },

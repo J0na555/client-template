@@ -1,3 +1,27 @@
+// Line-oriented lists (layover itinerary/includes) keep commas inside a line,
+// so unlike parseOptionalJsonArrayString this only splits on newlines.
+export function parseLineList(value: unknown): string[] {
+  if (typeof value !== "string") return [];
+  const trimmed = value.trim();
+  if (trimmed === "") return [];
+
+  if (trimmed.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed) && parsed.every((item) => typeof item === "string")) {
+        return parsed;
+      }
+    } catch {
+      // Fall through to the newline split below.
+    }
+  }
+
+  return value
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
 export function parseJsonArray(value: unknown): unknown[] {
   if (!value || typeof value !== "string") return [];
   try {

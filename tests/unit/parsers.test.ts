@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   parseCategoryIds,
+  parseLineList,
   toBoolean,
   toNumber,
 } from "../../src/utils/parsers.js";
@@ -65,5 +66,37 @@ describe("parseCategoryIds", () => {
     expect(parseCategoryIds(null)).toEqual([]);
     expect(parseCategoryIds(undefined)).toEqual([]);
     expect(parseCategoryIds(42)).toEqual([]);
+  });
+});
+
+describe("parseLineList", () => {
+  it("splits newline-separated lines and trims them", () => {
+    expect(parseLineList("First stop\r\n  Second stop  \n\nThird stop")).toEqual([
+      "First stop",
+      "Second stop",
+      "Third stop",
+    ]);
+  });
+
+  it("passes through a JSON array of strings", () => {
+    expect(parseLineList('["Meet at arrivals","Drive to Entoto"]')).toEqual([
+      "Meet at arrivals",
+      "Drive to Entoto",
+    ]);
+  });
+
+  it("preserves commas inside a line", () => {
+    expect(parseLineList("Driver, guide and vehicle\nEntrance fees, lunch")).toEqual([
+      "Driver, guide and vehicle",
+      "Entrance fees, lunch",
+    ]);
+  });
+
+  it("returns [] for empty and non-string input", () => {
+    expect(parseLineList("")).toEqual([]);
+    expect(parseLineList("   ")).toEqual([]);
+    expect(parseLineList(null)).toEqual([]);
+    expect(parseLineList(undefined)).toEqual([]);
+    expect(parseLineList(42)).toEqual([]);
   });
 });
