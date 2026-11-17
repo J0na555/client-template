@@ -1,0 +1,8 @@
+-- Admin-editable page images (headers, bottom bands) and footer content.
+CREATE TABLE "site_settings" (
+    "key" VARCHAR(100) NOT NULL,
+    "value" JSONB NOT NULL,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "site_settings_pkey" PRIMARY KEY ("key")
+);

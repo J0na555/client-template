@@ -46,7 +46,16 @@ model Tour {
   included      String?  @db.Text
   excluded      String?  @db.Text
   itinerary     String?  @db.Text
-  journeyMap    String?  @map("journey_map") @db.Text
+  journeyMap        String?  @map("journey_map") @db.Text
+  ctaBandImageUrl   String?  @map("cta_band_image_url")
+  days              String?
+  nights        Int?
+  style         String?
+  season        String?
+  groupSize     String?  @map("group_size")
+  teaser        String?  @db.Text
+  highlights    String?  @db.Text
+  places        String?  @db.Text
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
@@ -66,6 +75,14 @@ model Destination {
   destinationName String   @map("destination_name")
   description     String?  @db.Text
   imageUrl        String?  @map("image_url")
+  region          String?
+  tag             String?
+  teaser          String?  @db.Text
+  intro           String?  @db.Text
+  bestTime        String?  @map("best_time")
+  duration        String?
+  altitude        String?
+  highlights      String?  @db.Text
   tours           Tour[]
   tourLinks       TourDestinationJunction[]
 
@@ -104,10 +121,13 @@ model TourCategoryJunction {
 }
 
 model Gallery {
-  id       Int     @id @default(autoincrement())
-  imageUrl String  @map("image_url")
-  tourId   Int?    @map("tour_id")
-  tour     Tour?   @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  id        Int     @id @default(autoincrement())
+  imageUrl  String  @map("image_url")
+  tourId    Int?    @map("tour_id")
+  location  String?
+  caption   String? @db.Text
+  sortOrder Int     @default(0) @map("sort_order")
+  tour      Tour?   @relation(fields: [tourId], references: [id], onDelete: Cascade)
 
   @@map("gallery")
 }
@@ -142,6 +162,8 @@ model Booking {
   createdAt  DateTime  @default(now()) @map("created_at")
   tour       Tour?     @relation(fields: [tourId], references: [id], onDelete: SetNull)
 
+  @@index([tourId])
+  @@index([createdAt])
   @@map("bookings")
 }
 
@@ -166,6 +188,12 @@ model Blog {
   description String?       @db.Text
   content     String?       @db.Text
   imageUrl    String?       @map("image_url")
+  author      String?
+  authorRole  String?       @map("author_role")
+  authorImage String?       @map("author_image")
+  readTime    String?       @map("read_time")
+  isFeatured  Boolean       @default(false) @map("is_featured")
+  updatedOn   DateTime?     @map("updated_on")
   categoryId  Int?
   category    BlogCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   createdAt   DateTime      @default(now()) @map("created_at")
@@ -195,8 +223,48 @@ model Testimonial {
   message      String @db.Text
   reviewerName String @map("reviewer_name")
   profession   String?
+  slug         String? @unique @db.VarChar(255)
+  imageUrl     String? @map("image_url")
+  platform     String?
+  rating       Int?
+  title        String?
+  reviewDate   String? @map("review_date")
 
   @@map("testimonials")
+}
+
+model LayoverPackage {
+  id        Int      @id @default(autoincrement())
+  slug      String   @unique @db.VarChar(255)
+  hours     String
+  title     String
+  price     String
+  imageUrl  String?  @map("image_url")
+  teaser    String   @db.Text
+  itinerary String   @db.Text
+  includes  String   @db.Text
+  bestFor   String   @map("best_for")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("layover_packages")
+}
+
+// ---------------------------------------------------------------------------
+// SITE SETTINGS — admin-editable page images and footer content
+//
+// One row per setting: "image:<slot>" holds a page image URL, "footer" holds
+// the footer text overrides, "options" holds small switches. Rows are absent
+// until the admin changes something; the frontend falls back to its defaults.
+// ---------------------------------------------------------------------------
+
+model SiteSetting {
+  key       String   @id @db.VarChar(100)
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("site_settings")
 }
 
 // ---------------------------------------------------------------------------
