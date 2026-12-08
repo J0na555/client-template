@@ -24,6 +24,7 @@ import {
 } from "./public.validation.js";
 import { findTourBySlug, listTours } from "./public.service.js";
 import { getSiteSettings } from "../site-settings/site-settings.service.js";
+import { getPage, pageKeySchema } from "../pages/pages.service.js";
 
 export const publicRouter: RouterType = Router();
 
@@ -109,6 +110,17 @@ publicRouter.get(
   "/site-settings",
   asyncHandler(async (_req, res) => {
     return ok(res, "Site settings fetched successfully", await getSiteSettings());
+  }),
+);
+
+// A content page the admin has rewritten, or null while it shows the
+// website's original text.
+publicRouter.get(
+  "/pages/:key",
+  asyncHandler(async (req, res) => {
+    const key = pageKeySchema.safeParse(req.params.key);
+    if (!key.success) throw new HttpError(404, "Unknown page");
+    return ok(res, "Page fetched successfully", await getPage(key.data));
   }),
 );
 

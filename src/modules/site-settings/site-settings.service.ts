@@ -32,6 +32,7 @@ export const imageSlotSchema = z.enum(imageSlots);
 const IMAGE_PREFIX = "image:";
 const FOOTER_KEY = "footer";
 const OPTIONS_KEY = "options";
+const TEXT_KEY = "text";
 
 // An image is either one this API stored or an absolute http(s) URL.
 export const imageUrlSchema = z
@@ -89,10 +90,30 @@ export const optionsSchema = z
 
 export type SiteOptions = z.infer<typeof optionsSchema>;
 
+// Page text the admin changed, by field name such as "tours.hero.title". The
+// frontend owns the field list and each default, so only the shape is checked
+// here; a field left out (or blank) shows the website's default text.
+const textKey = /^[a-zA-Z]+(?:\.[a-zA-Z0-9]+){1,4}$/;
+export const pageTextSchema = z
+  .record(z.string().regex(textKey, "Unknown text field").max(100), z.string().trim().max(5000))
+  .superRefine((text, ctx) => {
+    if (Object.keys(text).length > 500) {
+      ctx.addIssue({ code: "custom", message: "Too many text fields" });
+    }
+    for (const [key, value] of Object.entries(text)) {
+      if (key.endsWith("Href") && value && !(value.startsWith("/") || /^https?:\/\/\S+$/i.test(value))) {
+        ctx.addIssue({ code: "custom", path: [key], message: "Links must start with / or https://" });
+      }
+    }
+  });
+
+export type PageText = Record<string, string>;
+
 export type SiteSettings = {
   images: Partial<Record<ImageSlot, string>>;
   footer: FooterSettings;
   options: SiteOptions;
+  text: PageText;
 };
 
 function dropBlank<T extends Record<string, unknown>>(value: T): T {
@@ -107,7 +128,7 @@ export function cleanFooter(input: unknown): FooterSettings {
 
 export async function getSiteSettings(): Promise<SiteSettings> {
   const rows = await prisma.siteSetting.findMany();
-  const settings: SiteSettings = { images: {}, footer: {}, options: {} };
+  const settings: SiteSettings = { images: {}, footer: {}, options: {}, text: {} };
 
   for (const row of rows) {
     if (row.key.startsWith(IMAGE_PREFIX)) {
@@ -121,6 +142,9 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     } else if (row.key === OPTIONS_KEY) {
       const options = optionsSchema.safeParse(row.value);
       if (options.success) settings.options = options.data;
+    } else if (row.key === TEXT_KEY) {
+      const text = pageTextSchema.safeParse(row.value);
+      if (text.success) settings.text = dropBlank(text.data);
     }
   }
 
@@ -163,4 +187,12 @@ export async function setFooter(footer: FooterSettings) {
 
 export async function setOptions(options: SiteOptions) {
   await setJson(OPTIONS_KEY, dropBlank(options));
+}
+
+export function cleanPageText(input: unknown): PageText {
+  return dropBlank(pageTextSchema.parse(input));
+}
+
+export async function setPageText(text: PageText) {
+  await setJson(TEXT_KEY, text);
 }

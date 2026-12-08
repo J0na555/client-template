@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   cleanFooter,
+  cleanPageText,
   imageSlotSchema,
   imageUrlSchema,
   optionsSchema,
@@ -37,5 +38,19 @@ describe("site settings validation", () => {
   it("validates options", () => {
     expect(optionsSchema.parse({ homeHeroVideo: false })).toEqual({ homeHeroVideo: false });
     expect(() => optionsSchema.parse({ homeHeroVideo: "no" })).toThrow();
+  });
+});
+
+describe("page text", () => {
+  it("keeps changed fields and drops blank ones", () => {
+    expect(cleanPageText({ "tours.hero.title": "  New title ", "tours.hero.lede": "  " })).toEqual({
+      "tours.hero.title": "New title",
+    });
+  });
+
+  it("rejects bad field names and unsafe links", () => {
+    expect(() => cleanPageText({ "not a key": "x" })).toThrow();
+    expect(() => cleanPageText({ "about.cta.primaryHref": "javascript:alert(1)" })).toThrow();
+    expect(cleanPageText({ "about.cta.primaryHref": "/contact" })).toEqual({ "about.cta.primaryHref": "/contact" });
   });
 });

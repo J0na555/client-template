@@ -7,6 +7,7 @@ import { uploadFor, urlForFile } from "../../middleware/upload.middleware.js";
 import { removeStoredFile } from "../../services/file.service.js";
 import {
   cleanFooter,
+  cleanPageText,
   clearImage,
   getImage,
   getSiteSettings,
@@ -16,6 +17,7 @@ import {
   setFooter,
   setImage,
   setOptions,
+  setPageText,
 } from "../site-settings/site-settings.service.js";
 
 export const siteSettingsRouter: RouterType = Router();
@@ -91,5 +93,15 @@ siteSettingsRouter.put(
     const options = optionsSchema.parse(req.body ?? {});
     await setOptions(options);
     return ok(res, "Settings updated successfully", options);
+  }),
+);
+
+// Replace the page text. Fields left out or blank go back to the default.
+siteSettingsRouter.put(
+  "/site-settings/text",
+  asyncHandler(async (req, res) => {
+    const text = cleanPageText(req.body ?? {});
+    await setPageText(text);
+    return ok(res, "Page text updated successfully", text);
   }),
 );
