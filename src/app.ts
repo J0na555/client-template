@@ -37,11 +37,13 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(requestId);
 app.use(logRequest);
-app.use(globalLimiter);
+// Static uploads are mounted before the limiter so serving an image never
+// spends the API request budget.
 app.use(
   "/assets",
   express.static(path.resolve(process.cwd(), env.UPLOAD_ROOT, "assets")),
 );
+app.use(globalLimiter);
 
 app.use("/health", healthRouter);
 registerRoutes(app);

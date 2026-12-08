@@ -20,6 +20,15 @@ const captionSchema = z.object({
   caption: z.string().trim().optional(),
 });
 
+// Multipart bodies send an absent tourId as "" (homepage gallery) or a numeric
+// string, so coerce it explicitly here instead of in the handler.
+const createGallerySchema = captionSchema.extend({
+  tourId: z
+    .union([z.coerce.number().int().positive(), z.literal("")])
+    .optional()
+    .transform((value) => (value === "" || value === undefined ? null : value)),
+});
+
 galleryRouter.get(
   "/gallery",
   asyncHandler(async (_req, res) => {
@@ -44,34 +53,30 @@ galleryRouter.post(
   asyncHandler(async (req, res) => {
     const imageUrl = req.file ? urlForFile(req.file) : undefined;
     if (!imageUrl) throw new HttpError(422, "Gallery image is required");
-    const tourId = req.body.tourId ? Number(req.body.tourId) : null;
-    if (tourId !== null && (!Number.isInteger(tourId) || tourId <= 0)) {
-      await removeStoredFile(imageUrl).catch(() => undefined);
-      throw new HttpError(422, "Invalid tour");
-    }
-    // Added photos go to the end, so a new upload never replaces the cover.
-    const last = await prisma.gallery.aggregate({ where: { tourId }, _max: { sortOrder: true } });
-    let image;
+
     try {
-      image = await prisma.gallery.create({
+      const { tourId, ...caption } = createGallerySchema.parse(req.body);
+      // Added photos go to the end, so a new upload never replaces the cover.
+      const last = await prisma.gallery.aggregate({ where: { tourId }, _max: { sortOrder: true } });
+      const image = await prisma.gallery.create({
         data: {
           imageUrl,
           tourId,
           sortOrder: (last._max.sortOrder ?? -1) + 1,
-          ...captionSchema.parse(req.body),
+          ...caption,
         },
       });
+      return ok(
+        res,
+        "Gallery image created successfully",
+        mapGalleryImage(image),
+        201,
+      );
     } catch (error) {
       // Unknown tour or bad caption: do not leave the stored file behind.
       await removeStoredFile(imageUrl).catch(() => undefined);
       throw error;
     }
-    return ok(
-      res,
-      "Gallery image created successfully",
-      mapGalleryImage(image),
-      201,
-    );
   }),
 );
 

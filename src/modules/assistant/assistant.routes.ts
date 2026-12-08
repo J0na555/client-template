@@ -3,6 +3,7 @@ import { Router } from "express";
 import type { Router as RouterType } from "express";
 import type { Request, Response } from "express";
 import { rateLimit } from "express-rate-limit";
+import { createRateLimitStore } from "../../middleware/rate-limit.middleware.js";
 import { env } from "../../config/env.js";
 import { logger } from "../../config/pino.js";
 import { HttpError } from "../../middleware/error.middleware.js";
@@ -17,11 +18,14 @@ export const assistantRouter: RouterType = Router();
 // Rate limiter — 20 requests per 10 minutes per IP
 // ---------------------------------------------------------------------------
 
+const assistantStore = createRateLimitStore("rl:assistant:");
+
 const assistantLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
   limit: 20,
   standardHeaders: true,
   legacyHeaders: false,
+  ...(assistantStore ? { store: assistantStore } : {}),
   handler: (_req, res) => {
     return fail(res, "Too many assistant requests. Please try again later.", [], 429);
   },

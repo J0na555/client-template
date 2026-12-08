@@ -51,6 +51,11 @@ const envSchema = z.object({
     z.enum(["local", "database"]).optional(),
   ),
 
+  // Rate limiting
+  // Optional shared store so limits hold across serverless instances. Without
+  // it each instance counts separately and the limit is only per-instance.
+  RATE_LIMIT_REDIS_URL: z.string().optional().default(""),
+
   // AI assistant
   ASSISTANT_ENABLED: z.preprocess(envBoolean, z.boolean()).default(false),
   ASSISTANT_PROVIDER: z.enum(["openai", "gemini", "groq"]).default("groq"),

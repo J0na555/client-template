@@ -1,5 +1,5 @@
 import pino from "pino";
-import { env, isProduction } from "./env.js";
+import { isProduction } from "./env.js";
 
 export const logger = pino({
   level: isProduction ? "info" : "debug",

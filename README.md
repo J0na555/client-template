@@ -181,6 +181,7 @@ shape can extend `OpenAICompatibleProvider`.
 | `pnpm build` | Type-check and emit to `dist/` |
 | `pnpm typecheck` | Check `src/` and the Vercel entry |
 | `pnpm test` | Run the unit suite |
+| `pnpm lint` | Run ESLint |
 | `pnpm prisma:migrate` | Run migrations |
 | `pnpm seed:admin` | Seed an admin user |
 | `pnpm assistant:check` | Probe the configured model |

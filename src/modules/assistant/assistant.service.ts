@@ -5,7 +5,7 @@ import type { CatalogContext } from "./context-builder.js";
 import { BUSINESS_INFO, NO_INVENTED_FACTS } from "./business-info.js";
 import { CatalogContextBuilder, getCatalogContext } from "./context-builder.js";
 import { estimateTokens, type HandoffType } from "./gating.js";
-import { createProvider, type ChatProvider, type ChatTurn } from "./provider.client.js";
+import { createProvider, type ChatTurn } from "./provider.client.js";
 import type { UsageState } from "./session-store.js";
 import {
   addSessionTokens,
